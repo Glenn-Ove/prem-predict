@@ -36,6 +36,7 @@ pnpm-debug.log*
 !.env.example
 secrets.json
 appsettings.Local.json
+appsettings.Development.json
 
 # =========================
 # Docker
