@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="PremPredict.Api/PremPredict.Api.csproj" />
+  <Project Path="PremPredict.Tests/PremPredict.Tests.csproj" />
 </Solution>
