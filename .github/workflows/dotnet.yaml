@@ -21,10 +21,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore
-        run: dotnet restore PremPredict.sln
+        run: dotnet restore PremPredict.slnx
 
       - name: Build
-        run: dotnet build PremPredict.sln --no-restore
+        run: dotnet build PremPredict.slnx --no-restore
 
       - name: Test
-        run: dotnet test PremPredict.sln --no-build
+        run: dotnet test PremPredict.slnx --no-build
