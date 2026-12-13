@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using PremPredict.Api.Common;
 using PremPredict.Api.Data;
 using PremPredict.Api.Dtos;
 using PremPredict.Api.Models;
@@ -9,9 +10,9 @@ namespace PremPredict.Api.Services
     {
         Task<List<UserDto>> GetUsers();
         Task<UserDto?> GetUserById(int id);
-        Task<UserDto> CreateUser(CreateUserDto dto);
-        Task<UserDto?> UpdateUser(int id, UpdateUserDto dto);
-        Task<bool> DeleteUser(int id);
+        Task<ServiceResult<UserDto>> CreateUser(CreateUserDto dto);
+        Task<ServiceResult<UserDto?>> UpdateUser(int id, UpdateUserDto dto);
+        Task<ServiceResult<UserDto>> DeleteUser(int id);
     }
 
     public class UserService : IUserService
@@ -50,8 +51,17 @@ namespace PremPredict.Api.Services
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<UserDto> CreateUser(CreateUserDto dto)
+        public async Task<ServiceResult<UserDto>> CreateUser(CreateUserDto dto)
         {
+            if (await UsernameExists(dto.Username))
+            {
+                return new ServiceResult<UserDto>
+                {
+                    Success = false,
+                    ErrorCode = "UsernameAlreadyExists"
+                };
+            }
+
             var newUser = new User
             {
                 Username = dto.Username,
@@ -66,52 +76,98 @@ namespace PremPredict.Api.Services
 
             await _context.SaveChangesAsync();
 
-            return new UserDto
+            return new ServiceResult<UserDto>
             {
-                Id = newUser.Id,
-                Username = newUser.Username,
-                FirstName = newUser.FirstName,
-                LastName = newUser.LastName
+                Success = true,
+                Data = new UserDto
+                {
+                    Id = newUser.Id,
+                    Username = newUser.Username,
+                    FirstName = newUser.FirstName,
+                    LastName = newUser.LastName
+                }
             };
         }
 
-        public async Task<UserDto?> UpdateUser(int id, UpdateUserDto dto)
+        public async Task<ServiceResult<UserDto>> UpdateUser(int id, UpdateUserDto dto)
         {
             var user = await _context.Users.FindAsync(id);
 
             if (user == null)
             {
-                return null;
+                return new ServiceResult<UserDto>
+                {
+                    Success = false,
+                    ErrorCode = "UserNotFound"
+                };
             }
 
+            if (await UsernameExists(dto.Username) &&
+                user.Username != dto.Username)
+            {
+                return new ServiceResult<UserDto>
+                {
+                    Success = false,
+                    ErrorCode = "UsernameAlreadyExists"
+                };
+            }
+
+            user.Username = dto.Username;
             user.FirstName = dto.FirstName;
             user.LastName = dto.LastName;
 
             await _context.SaveChangesAsync();
 
-            return new UserDto
+            return new ServiceResult<UserDto>
+            {
+                Success = true,
+                Data = new UserDto
+                {
+                    Id = user.Id,
+                    Username = user.Username,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName
+                }
+            };
+        }
+
+        public async Task<ServiceResult<UserDto>> DeleteUser(int id)
+        {
+            var user = await _context.Users.FindAsync(id);
+
+            if (user == null)
+            {
+                return new ServiceResult<UserDto>
+                {
+                    Success = false,
+                    ErrorCode = "UserNotFound"
+                };
+            }
+
+            var userDto = new UserDto
             {
                 Id = user.Id,
                 Username = user.Username,
                 FirstName = user.FirstName,
                 LastName = user.LastName
             };
-        }
-
-       public async Task<bool> DeleteUser(int id)
-        {
-            var user = await _context.Users.FindAsync(id);
-
-            if (user == null)
-            {
-                return false;
-            }
 
             _context.Users.Remove(user);
 
             await _context.SaveChangesAsync();
 
-            return true;
+            return new ServiceResult<UserDto>
+            {
+                Success = true,
+                Data = userDto
+            };
+        }
+
+        private async Task<bool> UsernameExists(string username)
+        {
+            return await _context.Users
+                .AnyAsync(u => u.Username.ToLower() == username.ToLower());
         }
     }
+
 }

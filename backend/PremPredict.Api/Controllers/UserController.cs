@@ -45,7 +45,14 @@ namespace PremPredict.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateUser(CreateUserDto dto)
         {
-            var user = await _userService.CreateUser(dto);
+            var result = await _userService.CreateUser(dto);
+
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            var user = result.Data!;
 
             return CreatedAtAction(nameof(GetUserById), new { id = user.Id }, user);
         }
@@ -68,14 +75,14 @@ namespace PremPredict.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteUser(int id)
         {
-            var deleted = await _userService.DeleteUser(id);
+            var result = await _userService.DeleteUser(id);
 
-            if (!deleted)
+            if (!result.Success)
             {
                 return NotFound();
             }
 
-            return NoContent();
+            return Ok(result.Data);
         }
     }
 }

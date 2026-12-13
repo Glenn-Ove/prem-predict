@@ -25,18 +25,51 @@ public class UserServiceTests
 
         var dto = new CreateUserDto
         {
-            Username = "glenn",
-            FirstName = "Glenn",
+            Username = "mark",
+            FirstName = "John",
             LastName = "Nilsen",
             Password = "password"
         };
 
         var result = await service.CreateUser(dto);
 
-        Assert.NotNull(result);
-        Assert.Equal("glenn", result.Username);
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
 
-        Assert.Single(context.Users);
+        Assert.Equal("mark", result.Data!.Username);
+        Assert.Equal("Nilsen", result.Data.LastName);
+        Assert.Equal("John", result.Data.FirstName);
+    }
+
+    [Fact]
+    public async Task CreateUser_ShouldReturnError_WhenUsernameExists()
+    {
+        var context = CreateContext();
+
+        context.Users.Add(new User
+        {
+            Username = "glenn",
+            FirstName = "Glenn",
+            LastName = "Nilsen",
+            PasswordHash = "hash"
+        });
+
+        await context.SaveChangesAsync();
+
+        var service = new UserService(context);
+
+        var dto = new CreateUserDto
+        {
+            Username = "glenn",
+            FirstName = "Another",
+            LastName = "User",
+            Password = "password"
+        };
+
+        var result = await service.CreateUser(dto);
+
+        Assert.False(result.Success);
+        Assert.Equal("UsernameAlreadyExists", result.ErrorCode);
     }
 
     [Fact]
@@ -100,9 +133,9 @@ public class UserServiceTests
 
         var result = await service.UpdateUser(user.Id, dto);
 
-        Assert.NotNull(result);
-        Assert.Equal("New", result.FirstName);
-        Assert.Equal("Lastname", result.LastName);
+        Assert.NotNull(result.Data);
+        Assert.Equal("New", result.Data.FirstName);
+        Assert.Equal("Lastname", result.Data.LastName);
     }
     [Fact]
     public async Task DeleteUser_ShouldDeleteUser()
@@ -124,7 +157,8 @@ public class UserServiceTests
 
         var result = await service.DeleteUser(user.Id);
 
-        Assert.True(result);
+        Assert.True(result.Success);
+        Assert.NotNull(result.Data);
         Assert.Empty(context.Users);
     }
 
