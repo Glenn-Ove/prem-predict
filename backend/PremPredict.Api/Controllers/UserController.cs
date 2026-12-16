@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using PremPredict.Api.Data;
 using PremPredict.Api.Dtos;
 using PremPredict.Api.Services;
@@ -19,6 +20,7 @@ namespace PremPredict.Api.Controllers
         }
 
         // GET: api/users
+        [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetUsers()
         {

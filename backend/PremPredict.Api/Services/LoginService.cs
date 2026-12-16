@@ -13,9 +13,13 @@ namespace PremPredict.Api.Services
     {
         private readonly AppDbContext _context;
 
-        public LoginService(AppDbContext context)
+        private readonly IJwtService _jwtService;
+
+
+        public LoginService(AppDbContext context, IJwtService jwtService)
         {
             _context = context;
+            _jwtService = jwtService;
         }
 
         public async Task<ServiceResult<string>> Login(LoginDto dto)
@@ -45,12 +49,12 @@ namespace PremPredict.Api.Services
                 };
             }
 
-            // JWT genereres her senere
+            var token = _jwtService.GenerateToken(user);
 
             return new ServiceResult<string>
             {
                 Success = true,
-                Data = "token"
+                Data = token
             };
         }
     }
